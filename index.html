@@ -51,6 +51,9 @@ footer{border-top:1px solid var(--line);padding-block:22px 34px;color:var(--mute
 @media (min-width:680px){.grid{grid-template-columns:1fr 1fr;gap:20px}}
 @media (min-width:1000px){.grid{grid-template-columns:repeat(4,1fr);gap:18px}.card-media img{aspect-ratio:3/3.4}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* أرقام غربية دائماً: تعطيل الاستبدال المحلي للأرقام وإجبار الأشكال الخطية */
+html,body{font-feature-settings:"locl" 0,"lnum" 1;font-variant-numeric:lining-nums}
+.num,time,td,th,table,.price,.rating,.tel,code{font-feature-settings:"locl" 0,"lnum" 1}
 </style>
 </head>
 <body>

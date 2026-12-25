@@ -272,3 +272,7 @@ button{font-family:inherit}
 .demo-strip strong{font-weight:800}
 .demo-strip .dotsep{margin-inline:8px;opacity:.5}
 .illus{font-style:normal;font-size:.78em;opacity:.75}
+
+/* أرقام غربية دائماً: تعطيل الاستبدال المحلي للأرقام وإجبار الأشكال الخطية */
+html,body{font-feature-settings:"locl" 0,"lnum" 1;font-variant-numeric:lining-nums}
+.num,time,td,th,table,.price,.rating,.tel,code{font-feature-settings:"locl" 0,"lnum" 1}
