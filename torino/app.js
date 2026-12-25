@@ -2,7 +2,7 @@
   'use strict';
 
   var STORE_KEY = 'torino_cart_v1';
-  var WA = '201000000000';
+  var WA = '200000000000';
 
   var products = {};
   Array.prototype.forEach.call(document.querySelectorAll('.product'), function (el) {

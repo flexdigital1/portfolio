@@ -84,7 +84,7 @@
     var lines = cart.map(function (i) {
       return '• ' + i.name + ' — مقاس ' + i.size + ' × ' + i.qty + ' = ' + money(i.price * i.qty) + ' ر.س';
     }).join('\n');
-    checkoutBtn.href = 'https://wa.me/966551234567?text=' + encodeURIComponent(
+    checkoutBtn.href = 'https://wa.me/966500000000?text=' + encodeURIComponent(
       'طلب جديد — رَواء\n' + lines + '\n\nالمجموع: ' + money(t) + ' ر.س\n\n' +
       'الاسم:\nالمدينة:\nالعنوان:'
     );

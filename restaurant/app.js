@@ -98,7 +98,7 @@
         return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>';
       }).join('');
 
-      waLink.href = 'https://wa.me/966559876543?text=' + encodeURIComponent(
+      waLink.href = 'https://wa.me/966500000000?text=' + encodeURIComponent(
         'حجز طاولة — دار الحطب\nرقم الطلب: ' + ref + '\nالاسم: ' + name.value.trim() +
         '\nالتاريخ: ' + dayText + '\nالوقت: ' + time.value + '\nعدد الأشخاص: ' + party.value +
         (note ? '\nملاحظة: ' + note : '')

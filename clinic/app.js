@@ -234,7 +234,7 @@
         'الاسم: ' + encodeURIComponent(name.value.trim()) + '%0A' +
         'الخدمة: ' + encodeURIComponent(svc.name) + '%0A' +
         'الموعد: ' + encodeURIComponent(d + ' — ' + state.time);
-      waBtn.href = 'https://wa.me/966551234567?text=' + msg;
+      waBtn.href = 'https://wa.me/966500000000?text=' + msg;
 
       form.hidden = true;
       document.querySelector('.booking-steps').hidden = true;

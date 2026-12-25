@@ -320,3 +320,9 @@ button{font-family:inherit}
 
 /* the hidden attribute must win over the component display rules */
 [hidden]{display:none!important}
+
+/* demo notice strip */
+.demo-strip{background:#F5C542;color:#1A1205;font-size:.78rem;font-weight:600;text-align:center;line-height:1.6;padding:7px 14px;position:relative;z-index:130}
+.demo-strip strong{font-weight:800}
+.demo-strip .dotsep{margin-inline:8px;opacity:.5}
+.illus{font-style:normal;font-size:.78em;opacity:.75}
