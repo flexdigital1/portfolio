@@ -83,11 +83,9 @@
     btn.textContent = 'جارٍ الإرسال…';
 
     setTimeout(function () {
-      var ref = 'HTB-' + Math.floor(1000 + Math.random() * 8999);
       var dayText = fmt.format(new Date(date.value + 'T12:00:00'));
       var note = document.getElementById('rnote').value.trim();
       var rows = [
-        ['رقم الطلب', ref],
         ['التاريخ', dayText],
         ['الوقت', time.value],
         ['عدد الأشخاص', party.value],
@@ -99,7 +97,7 @@
       }).join('');
 
       waLink.href = 'https://wa.me/966500000000?text=' + encodeURIComponent(
-        'حجز طاولة — دار الحطب\nرقم الطلب: ' + ref + '\nالاسم: ' + name.value.trim() +
+        'حجز طاولة — دار الحطب\nالاسم: ' + name.value.trim() +
         '\nالتاريخ: ' + dayText + '\nالوقت: ' + time.value + '\nعدد الأشخاص: ' + party.value +
         (note ? '\nملاحظة: ' + note : '')
       );

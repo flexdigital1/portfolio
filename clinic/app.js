@@ -211,26 +211,23 @@
     if (!ok) { (document.querySelector('.field.has-error input') || name).focus(); return; }
 
     submitBtn.disabled = true;
-    submitBtn.textContent = 'جارٍ التأكيد…';
+    submitBtn.textContent = 'جارٍ الإرسال…';
 
     setTimeout(function () {
       var svc = selectedService();
-      var ref = 'SMA-' + Math.floor(1000 + Math.random() * 8999);
       var d = fmtFull.format(new Date(state.day + 'T12:00:00'));
       var rows = [
-        ['رقم الحجز', ref],
         ['الاسم', name.value.trim()],
         ['الجوال', phone.value.trim()],
         ['الخدمة', svc.name],
         ['الموعد', d + ' — ' + state.time],
-        ['الفرع', 'الملقا — طريق الأمير محمد بن سلمان']
+        ['الفرع', 'حي الملقا، الرياض']
       ];
       confirmList.innerHTML = rows.map(function (r) {
         return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>';
       }).join('');
 
-      var msg = 'تأكيد حجز — عيادة سما%0A' +
-        'رقم الحجز: ' + ref + '%0A' +
+      var msg = 'طلب حجز — عيادة سما%0A' +
         'الاسم: ' + encodeURIComponent(name.value.trim()) + '%0A' +
         'الخدمة: ' + encodeURIComponent(svc.name) + '%0A' +
         'الموعد: ' + encodeURIComponent(d + ' — ' + state.time);
@@ -240,7 +237,7 @@
       document.querySelector('.booking-steps').hidden = true;
       confirmBox.hidden = false;
       submitBtn.disabled = false;
-      submitBtn.textContent = 'تأكيد الحجز';
+      submitBtn.textContent = 'إرسال الطلب';
       bookingCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 650);
   });
