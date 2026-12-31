@@ -805,8 +805,9 @@ function screenCall(conversation) {
     const shownBranchId = asCallee ? callerId : calleeId;
     const shownName = branchName(shownBranchId);
 
-    /* كل شاشة بتتكلم عن نفسها بس — مفيش أي إشارة لشاشة الفرع التاني. */
-    const caption = asCallee ? 'مكالمة واردة' : 'بترن من فرع ' + esc(branchName(callerId));
+    /* كل شاشة بتتكلم عن نفسها بس — مفيش أي إشارة لشاشة الفرع التاني.
+       اللي بيرن عليه مبيشوفش «مكالمة واردة» غير مرة واحدة (في سطر الحالة تحت الاسم). */
+    const caption = asCallee ? '' : 'بترن من فرع ' + esc(branchName(callerId));
 
     const statusText = asCallee ? 'مكالمة واردة' : 'بيرن';
     const hint = asCallee
@@ -824,7 +825,7 @@ function screenCall(conversation) {
 
     return (
         '<div class="call">' +
-        '<span class="call-caption">' + caption + '</span>' +
+        (caption ? '<span class="call-caption">' + caption + '</span>' : '') +
         '<div class="call-avatar is-ringing"><span class="avatar big">' + initial(shownName) + '</span></div>' +
         '<h2 class="call-name">فرع ' + esc(shownName) + '</h2>' +
         '<div class="call-status">' +
