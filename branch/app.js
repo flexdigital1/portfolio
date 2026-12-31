@@ -817,11 +817,12 @@ function screenCall(conversation) {
         ? 'فرع ' + esc(branchName(callerId)) + ' عايز يكلمك.'
         : 'مستني رد فرع ' + esc(shownName) + '.';
 
+    /* شاشة اللي بيرن عليه: الزراير بس من غير كلام تحتها. */
     const actions = asCallee
-        ? '<button class="call-action" data-action="answer" data-id="' + conversation.id + '">' +
-          '<span class="round answer">' + ICON_PHONE + '</span><span class="label">رد</span></button>' +
-          '<button class="call-action" data-action="decline" data-id="' + conversation.id + '">' +
-          '<span class="round decline">' + ICON_PHONE_DOWN + '</span><span class="label">رفض</span></button>'
+        ? '<button class="call-action is-bare" data-action="answer" data-id="' + conversation.id + '" aria-label="رد">' +
+          '<span class="round answer">' + ICON_PHONE + '</span></button>' +
+          '<button class="call-action is-bare" data-action="decline" data-id="' + conversation.id + '" aria-label="رفض">' +
+          '<span class="round decline">' + ICON_PHONE_DOWN + '</span></button>'
         : '<button class="call-action" data-action="decline" data-id="' + conversation.id + '">' +
           '<span class="round decline">' + ICON_PHONE_DOWN + '</span><span class="label">إلغاء</span></button>';
 

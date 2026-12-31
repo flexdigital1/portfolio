@@ -479,6 +479,16 @@ button {
     color: var(--ink);
 }
 
+/* زراير شاشة اللي بيرن عليه: من غير أي كلام تحتها */
+.call-action.is-bare {
+    gap: 0;
+}
+
+.call-action.is-bare .round {
+    width: 84px;
+    height: 84px;
+}
+
 /* ---------- المحادثة ---------- */
 
 .chat-bar {
