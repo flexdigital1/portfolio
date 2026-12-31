@@ -4,17 +4,17 @@
    ============================================================ */
 
 :root {
-    --sand: #f4efec;
-    --page: #ffffff;
-    --ink: #251f21;
-    --ink2: #585254;
-    --ink3: #8b8486;
-    --hairline: #eae9ea;
-    --teal: #73a89a;
-    --teal-soft: rgba(115, 168, 154, 0.2);
-    --teal-ink: #235546;
-    --red: #ed313e;
-    --red-soft: rgba(237, 49, 62, 0.12);
+    --sand: #17453c;
+    --page: #10332d;
+    --ink: #eaf5f2;
+    --ink2: #a9c8c0;
+    --ink3: #7fa69d;
+    --hairline: #1d4a41;
+    --teal: #5aa997;
+    --teal-soft: rgba(90, 169, 151, 0.26);
+    --teal-ink: #c6e9df;
+    --red: #f0475a;
+    --red-soft: rgba(240, 71, 90, 0.2);
     --radius: 18px;
     --font: "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
 }
@@ -30,7 +30,7 @@ body {
 
 body {
     margin: 0;
-    background: var(--sand);
+    background: #0a231f;
     color: var(--ink);
     font-family: var(--font);
     font-size: 15px;
@@ -51,7 +51,7 @@ button {
     width: 100%;
     max-width: 480px;
     height: 100dvh;
-    background: var(--page);
+    background: linear-gradient(180deg, #0e2f29 0%, #124038 100%);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -93,7 +93,7 @@ button {
 }
 
 .chip:active {
-    background: #ece5e1;
+    background: #1d4a41;
 }
 
 /* ---------- الجسم ---------- */
@@ -179,7 +179,7 @@ button {
 }
 
 .branch-btn:hover {
-    background: #fbf9f8;
+    background: #17453c;
 }
 
 .branch-btn:active {
@@ -297,14 +297,14 @@ button {
     font-weight: 600;
     padding: 5px 10px;
     border-radius: 999px;
-    background: rgba(37, 31, 33, 0.06);
+    background: rgba(255, 255, 255, 0.08);
     color: var(--ink2);
 }
 
 .status.ringing,
 .status.incoming {
-    background: rgba(216, 183, 106, 0.28);
-    color: #63450a;
+    background: rgba(224, 190, 108, 0.2);
+    color: #f0d9a0;
 }
 
 .status.answered {
@@ -314,7 +314,7 @@ button {
 
 .status.declined {
     background: var(--red-soft);
-    color: #8d1f29;
+    color: #ffa3ac;
 }
 
 /* ---------- شاشة الرنين ---------- */
@@ -328,13 +328,13 @@ button {
     gap: 10px;
     padding: 30px 24px 40px;
     text-align: center;
-    background: radial-gradient(120% 75% at 50% 0%, #eef5f2 0%, #ffffff 62%);
+    background: radial-gradient(120% 75% at 50% 0%, #17483f 0%, #0e2f29 62%);
 }
 
 .call-caption {
     font-size: 12.5px;
     color: var(--ink2);
-    background: rgba(37, 31, 33, 0.05);
+    background: rgba(255, 255, 255, 0.09);
     padding: 6px 12px;
     border-radius: 999px;
     margin-bottom: 14px;
@@ -659,7 +659,7 @@ button {
     min-height: 90px;
     border-radius: 14px;
     object-fit: cover;
-    background: rgba(37, 31, 33, 0.06);
+    background: rgba(255, 255, 255, 0.08);
 }
 
 .bubble.img .bubble-meta {
@@ -888,4 +888,105 @@ button {
     .bar {
         padding-inline: 26px;
     }
+}
+
+/* ============================================================
+   الخلفية الغامقة (قالب 5) — الفقاعات بيضا عشان تبان على التيل الغامق.
+   ============================================================ */
+
+.bar {
+    background: #10332d;
+}
+
+.branch-btn {
+    background: rgba(255, 255, 255, 0.045);
+}
+
+.sheet {
+    background: #10332d;
+}
+
+.sheet-cancel {
+    background: #1a4d43;
+    color: var(--ink);
+}
+
+.composer-input {
+    background: #0c2a25;
+    border-color: #1d4a41;
+    color: var(--ink);
+}
+
+.composer-input:focus {
+    background: #0a231f;
+}
+
+.composer-input::placeholder {
+    color: var(--ink3);
+}
+
+.img-btn {
+    background: #10332d;
+    color: var(--teal-ink);
+}
+
+.day-sep span {
+    background: #1a4d43;
+    color: var(--ink2);
+}
+
+.bubble,
+.bubble.mine,
+.bubble.theirs {
+    background: #ffffff;
+    color: #12332d;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.22);
+}
+
+.bubble .bubble-meta {
+    color: #6b8681;
+}
+
+.bubble .dur {
+    color: #5f7b76;
+}
+
+.bubble .wave .wbar {
+    background: #a9bdb8;
+}
+
+.bubble .wave .wbar.on {
+    background: #2f7f6d;
+}
+
+.play,
+.bubble.mine .play {
+    background: #e8f2ef;
+    color: #17453c;
+    box-shadow: none;
+}
+
+.bubble-img {
+    background: #e8f2ef;
+}
+
+.send-btn,
+.mic-btn {
+    color: #0b2924;
+}
+
+.mic-btn {
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
+}
+
+.send-btn {
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.32);
+}
+
+.dock.is-recording .mic-btn {
+    color: #ffffff;
+}
+
+.call-action .round {
+    box-shadow: 0 12px 22px rgba(0, 0, 0, 0.35);
 }
