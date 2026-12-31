@@ -802,15 +802,11 @@ function screenCall(conversation) {
         return branchId !== callerId;
     });
     const asCallee = callPerspective === 'callee';
-    const autoSwitched = asCallee && callerId === myBranchId;
     const shownBranchId = asCallee ? callerId : calleeId;
     const shownName = branchName(shownBranchId);
 
-    const caption = asCallee
-        ? autoSwitched
-            ? 'دي شاشة فرع ' + esc(branchName(calleeId)) + ' — كده الفرع التاني شايفها'
-            : 'مكالمة واردة'
-        : 'بترن من فرع ' + esc(branchName(callerId));
+    /* كل شاشة بتتكلم عن نفسها بس — مفيش أي إشارة لشاشة الفرع التاني. */
+    const caption = asCallee ? 'مكالمة واردة' : 'بترن من فرع ' + esc(branchName(callerId));
 
     const statusText = asCallee ? 'مكالمة واردة' : 'بيرن';
     const hint = asCallee
@@ -826,10 +822,6 @@ function screenCall(conversation) {
         : '<button class="call-action is-bare" data-action="decline" data-id="' + conversation.id + '" aria-label="إلغاء">' +
           '<span class="round decline">' + ICON_PHONE_DOWN + '</span></button>';
 
-    const callerExtra = asCallee
-        ? ''
-        : '<button class="preview-link" data-action="preview-callee" data-id="' + conversation.id + '">شوف شاشة الفرع التاني</button>';
-
     return (
         '<div class="call">' +
         '<span class="call-caption">' + caption + '</span>' +
@@ -841,7 +833,6 @@ function screenCall(conversation) {
         '</div>' +
         '<p class="call-hint">' + hint + '</p>' +
         '<div class="call-actions">' + actions + '</div>' +
-        callerExtra +
         '</div>'
     );
 }
@@ -1109,10 +1100,6 @@ document.addEventListener('click', function (event) {
         ring(id);
     } else if (action === 'open') {
         openConversation(id);
-    } else if (action === 'preview-callee') {
-        callPerspective = 'callee';
-        autoSwitchConversationId = null;
-        render();
     } else if (action === 'answer') {
         answerCall(id);
     } else if (action === 'decline') {
