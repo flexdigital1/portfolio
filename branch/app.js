@@ -73,6 +73,7 @@ function seedState() {
                 startedAt: minutesAgo(42),
                 updatedAt: minutesAgo(18),
                 messages: [
+                    message('zamalek', 5, 1520),
                     message('zamalek', 6, 40),
                     text('zamalek', 'تمام، شكرًا.', 36),
                     message('africa', 4, 32),
@@ -149,6 +150,30 @@ function mmss(ms) {
     const minutes = Math.floor(total / 60);
     const seconds = total % 60;
     return minutes + ':' + (seconds < 10 ? '0' : '') + seconds;
+}
+
+const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+function dayKey(iso) {
+    const date = new Date(iso);
+    return date.getFullYear() + '-' + date.getMonth() + '-' + date.getDate();
+}
+
+/** «النهاردة · الخميس 31 ديسمبر» / «أمس · …» / «الخميس 25 ديسمبر». */
+function dayLabel(iso) {
+    const date = new Date(iso);
+    const now = new Date();
+    const midnight = function (value) {
+        return new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+    };
+    const diffDays = Math.round((midnight(now) - midnight(date)) / 86400000);
+    const weekday = AR_DAYS[date.getDay()];
+    let rest = date.getDate() + ' ' + AR_MONTHS[date.getMonth()];
+    if (date.getFullYear() !== now.getFullYear()) rest += ' ' + date.getFullYear();
+    if (diffDays === 0) return 'النهاردة · ' + weekday + ' ' + rest;
+    if (diffDays === 1) return 'أمس · ' + weekday + ' ' + rest;
+    return weekday + ' ' + rest;
 }
 
 function clockTime(iso) {
@@ -359,6 +384,16 @@ const Clips = (function () {
                 }
             });
         },
+        del: async function (id) {
+            cache.delete(id);
+            const db = await open();
+            if (!db) return;
+            try {
+                db.transaction('clips', 'readwrite').objectStore('clips').delete(id);
+            } catch (error) {
+                /* المقطع اتشال من الذاكرة على الأقل */
+            }
+        },
     };
 })();
 
@@ -462,6 +497,111 @@ async function sendVoiceMessage(conversationId, durationMs, blob) {
     if (main) main.scrollTop = main.scrollHeight;
 }
 
+const imageUrls = new Map();
+
+/** نصغّر الصور الكبيرة قبل الحفظ عشان المحادثة تفضل سريعة. */
+async function shrinkImage(file) {
+    try {
+        const bitmap = await createImageBitmap(file);
+        const max = 1280;
+        const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+        if (scale === 1 && file.size < 700000) return file;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise(function (resolve) {
+            canvas.toBlob(resolve, 'image/jpeg', 0.82);
+        });
+        return blob || file;
+    } catch (error) {
+        return file;
+    }
+}
+
+async function sendImageMessage(conversationId, file) {
+    if (!file || !/^image\//.test(file.type || '')) return;
+    const conversation = conversationById(conversationId);
+    if (!conversation) return;
+    const blob = await shrinkImage(file);
+    const id = newId('m');
+    conversation.messages.push({
+        id: id,
+        kind: 'image',
+        fromBranchId: state.currentBranchId,
+        at: nowIso(),
+    });
+    conversation.updatedAt = nowIso();
+    saveState();
+    await Clips.put(id, blob);
+    render();
+    const main = document.querySelector('.main');
+    if (main) main.scrollTop = main.scrollHeight;
+}
+
+/** بنجيب الصور المحفوظة من IndexedDB ونحطها في الفقاعات بعد الرسم. */
+async function hydrateImages() {
+    const nodes = Array.prototype.slice.call(document.querySelectorAll('img[data-img]'));
+    for (const node of nodes) {
+        const id = node.dataset.img;
+        if (node.getAttribute('src')) continue;
+        let url = imageUrls.get(id);
+        if (!url) {
+            const blob = await Clips.get(id);
+            if (!blob) continue;
+            url = URL.createObjectURL(blob);
+            imageUrls.set(id, url);
+        }
+        const main = document.querySelector('.main');
+        const atBottom = main ? main.scrollTop + main.clientHeight >= main.scrollHeight - 60 : false;
+        node.addEventListener('load', function () {
+            const scroller = document.querySelector('.main');
+            if (scroller && atBottom) scroller.scrollTop = scroller.scrollHeight;
+        });
+        node.src = url;
+    }
+}
+
+function deleteMessage(conversationId, messageId) {
+    const conversation = conversationById(conversationId);
+    if (!conversation) return;
+    const index = conversation.messages.findIndex(function (message) {
+        return message.id === messageId;
+    });
+    if (index === -1) return;
+    conversation.messages.splice(index, 1);
+    conversation.updatedAt = nowIso();
+    saveState();
+    Clips.del(messageId);
+    const url = imageUrls.get(messageId);
+    if (url) {
+        URL.revokeObjectURL(url);
+        imageUrls.delete(messageId);
+    }
+    closeSheet();
+    render();
+}
+
+function openDeleteSheet(messageId) {
+    closeSheet();
+    const wrap = document.createElement('div');
+    wrap.className = 'sheet-wrap';
+    wrap.innerHTML =
+        '<div class="sheet-backdrop" data-action="close-sheet"></div>' +
+        '<div class="sheet" role="dialog" aria-label="مسح الرسالة">' +
+        '<p class="sheet-title">تمسح الرسالة دي؟</p>' +
+        '<button class="sheet-danger" data-action="delete-msg" data-id="' + messageId + '">امسح الرسالة</button>' +
+        '<button class="sheet-cancel" data-action="close-sheet">إلغاء</button>' +
+        '</div>';
+    document.body.appendChild(wrap);
+}
+
+function closeSheet() {
+    Array.prototype.slice.call(document.querySelectorAll('.sheet-wrap')).forEach(function (node) {
+        node.remove();
+    });
+}
+
 function sendTextMessage(conversationId, rawText) {
     const body = String(rawText == null ? '' : rawText).trim();
     if (!body) return;
@@ -554,6 +694,9 @@ const ICON_PLAY =
 
 const ICON_SEND =
     '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>';
+
+const ICON_IMAGE =
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.8" cy="10" r="1.5" fill="currentColor" stroke="none"/><path d="M4.6 17.4 9.6 12.7l3.2 3 2.6-2.4 4 4"/></svg>';
 
 function screenWho() {
     return (
@@ -715,6 +858,15 @@ function bubbleHtml(message, myBranchId) {
     const side = mine ? 'mine' : 'theirs';
     const meta = '<span class="bubble-meta">' + clockTime(message.at) + '</span>';
 
+    if (message.kind === 'image') {
+        return (
+            '<div class="bubble img ' + side + '" data-msg="' + message.id + '">' +
+            '<img class="bubble-img" data-img="' + message.id + '" alt="صورة" draggable="false" />' +
+            meta +
+            '</div>'
+        );
+    }
+
     if (message.kind === 'text') {
         return (
             '<div class="bubble txt ' + side + '" data-msg="' + message.id + '">' +
@@ -760,20 +912,32 @@ function screenChat(conversation) {
         '<main class="main">' +
         '<div class="msgs">' +
         (count
-            ? conversation.messages
-                  .map(function (message) {
-                      return bubbleHtml(message, myBranchId);
-                  })
-                  .join('')
+            ? (function () {
+                  const rows = [];
+                  let lastDay = null;
+                  conversation.messages.forEach(function (message) {
+                      const key = dayKey(message.at);
+                      if (key !== lastDay) {
+                          rows.push('<div class="day-sep"><span>' + esc(dayLabel(message.at)) + '</span></div>');
+                          lastDay = key;
+                      }
+                      rows.push(bubbleHtml(message, myBranchId));
+                  });
+                  return rows.join('');
+              })()
             : '<p class="empty">لسه مفيش رسايل. اكتب رسالة أو اضغط على الزرار واتكلم.</p>') +
         '</div>' +
         '</main>' +
         '<div class="dock">' +
         '<form class="composer" data-form="text" data-id="' + conversation.id + '">' +
         '<input class="composer-input" type="text" name="text" placeholder="اكتب رسالة…" autocomplete="off" enterkeyhint="send" aria-label="اكتب رسالة" />' +
+        '<button class="img-btn" type="button" data-action="pick-image" aria-label="ابعت صورة">' +
+        ICON_IMAGE +
+        '</button>' +
         '<button class="send-btn" type="submit" aria-label="ابعت الرسالة">' +
         ICON_SEND +
         '</button>' +
+        '<input class="file-input" type="file" accept="image/*" hidden />' +
         '</form>' +
         '<div class="voice-row">' +
         '<span class="rec-timer" hidden>0:00</span>' +
@@ -840,6 +1004,7 @@ function render() {
             app.innerHTML = screenChat(conversation);
             const main = document.querySelector('.main');
             if (main) main.scrollTop = main.scrollHeight;
+            hydrateImages();
             return;
         }
         location.replace('#/');
@@ -960,6 +1125,14 @@ document.addEventListener('click', function (event) {
         go('#/');
     } else if (action === 'play') {
         togglePlay(id, Number(target.dataset.dur));
+    } else if (action === 'pick-image') {
+        const form = target.closest('.composer');
+        const input = form ? form.querySelector('.file-input') : null;
+        if (input) input.click();
+    } else if (action === 'delete-msg') {
+        deleteMessage(parseRoute().id, id);
+    } else if (action === 'close-sheet') {
+        closeSheet();
     }
 });
 
@@ -970,6 +1143,61 @@ document.addEventListener('submit', function (event) {
     const input = form.querySelector('.composer-input');
     sendTextMessage(form.dataset.id, input ? input.value : '');
 });
+
+document.addEventListener('change', function (event) {
+    const input = event.target.closest('.file-input');
+    if (!input || !input.files || !input.files[0]) return;
+    const form = input.closest('.composer');
+    const file = input.files[0];
+    input.value = '';
+    if (form) sendImageMessage(form.dataset.id, file);
+});
+
+/* ضغط مطوّل على أي رسالة يفتح خيار المسح. */
+let pressTimer = null;
+let pressMessageId = null;
+let pressStart = null;
+let longPressed = false;
+
+function resetPress() {
+    if (pressTimer) {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+    }
+    pressMessageId = null;
+    pressStart = null;
+    longPressed = false;
+}
+
+document.addEventListener('pointerdown', function (event) {
+    const bubble = event.target.closest('.bubble');
+    if (!bubble || event.target.closest('.play')) return;
+    pressMessageId = bubble.dataset.msg;
+    pressStart = { x: event.clientX, y: event.clientY };
+    longPressed = false;
+    pressTimer = setTimeout(function () {
+        pressTimer = null;
+        longPressed = true;
+    }, 550);
+});
+
+document.addEventListener('pointermove', function (event) {
+    if (!pressStart) return;
+    if (Math.abs(event.clientX - pressStart.x) > 10 || Math.abs(event.clientY - pressStart.y) > 10) resetPress();
+});
+
+document.addEventListener('pointerup', function () {
+    const messageId = pressMessageId;
+    const shouldOpen = longPressed && !!messageId;
+    resetPress();
+    if (!shouldOpen) return;
+    /* بنفتح الشيت بعد ما تنتهي الضغطة بجزء من الثانية عشان ما يتقفلش بالكليك نفسه. */
+    setTimeout(function () {
+        openDeleteSheet(messageId);
+    }, 80);
+});
+
+document.addEventListener('pointercancel', resetPress);
 
 document.addEventListener('pointerdown', function (event) {
     const mic = event.target.closest('[data-action="record"]');
@@ -988,6 +1216,7 @@ document.addEventListener('pointercancel', function () {
 
 window.addEventListener('hashchange', function () {
     stopPlayback();
+    closeSheet();
     render();
 });
 
