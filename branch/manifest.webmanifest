@@ -1,0 +1,20 @@
+{
+    "name": "رسايل الفروع",
+    "short_name": "رسايل الفروع",
+    "description": "فرع يرن على فرع، وبعد الرد بيكلموه برسايل صوتية.",
+    "lang": "ar",
+    "dir": "rtl",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "background_color": "#f4efec",
+    "theme_color": "#f4efec",
+    "icons": [
+        {
+            "src": "icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        }
+    ]
+}
