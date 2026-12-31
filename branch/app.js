@@ -699,7 +699,7 @@ function screenChat(conversation) {
         ICON_MIC +
         '</button>' +
         '<span class="dock-label">اضغط واتكلم</span>' +
-        (micBlocked ? '<p class="mic-note">الميكروفون مش متاح هنا. افتح الصفحة من localhost أو https عشان التسجيل يشتغل.</p>' : '') +
+        (micBlocked ? '<p class="mic-note">الميكروفون مش متاح. اسمح للميكروفون من إعدادات المتصفح عشان التسجيل يشتغل.</p>' : '') +
         '</div>'
     );
 }
