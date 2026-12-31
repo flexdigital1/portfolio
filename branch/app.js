@@ -1,6 +1,6 @@
 /* ============================================================
    رسايل الفروع
-   فرع يرن على فرع، وبعد الرد بيتكلموا برسايل صوتية.
+   فرع يرن على فرع، وبعد الرد بيتكلموا برسايل صوتية ومكتوبة.
    فانيلا JS بدون أي مكتبات — كل حاجة في ملف واحد.
 
    الأقسام:
@@ -43,10 +43,21 @@ function seedState() {
     function message(fromBranchId, seconds, minutes) {
         return {
             id: newId('m'),
+            kind: 'voice',
             fromBranchId: fromBranchId,
             durationMs: seconds * 1000,
             at: minutesAgo(minutes),
             hasAudio: false,
+        };
+    }
+
+    function text(fromBranchId, body, minutes) {
+        return {
+            id: newId('m'),
+            kind: 'text',
+            text: body,
+            fromBranchId: fromBranchId,
+            at: minutesAgo(minutes),
         };
     }
 
@@ -61,7 +72,13 @@ function seedState() {
                 status: 'answered',
                 startedAt: minutesAgo(42),
                 updatedAt: minutesAgo(18),
-                messages: [message('zamalek', 6, 40), message('africa', 4, 32), message('zamalek', 9, 18)],
+                messages: [
+                    message('zamalek', 6, 40),
+                    text('zamalek', 'تمام، شكرًا.', 36),
+                    message('africa', 4, 32),
+                    text('africa', 'هبعتلك التفاصيل بعد شوية.', 28),
+                    message('zamalek', 9, 18),
+                ],
             },
             {
                 id: 'c-faco',
@@ -230,23 +247,44 @@ function unlockAudio() {
     if (audioContext && audioContext.state === 'suspended') audioContext.resume();
 }
 
+/* الجرس عالي: طبقتين لكل نغمة (triangle + sine) على أعلى مستوى آمن. */
 function ringBeep() {
     if (!audioContext) return;
     const start = audioContext.currentTime;
+    const master = audioContext.createGain();
+    master.gain.value = 1;
+    master.connect(audioContext.destination);
     [880, 660].forEach(function (frequency, index) {
-        const oscillator = audioContext.createOscillator();
-        const gain = audioContext.createGain();
-        oscillator.type = 'sine';
-        oscillator.frequency.value = frequency;
-        const at = start + index * 0.42;
-        gain.gain.setValueAtTime(0, at);
-        gain.gain.linearRampToValueAtTime(0.1, at + 0.03);
-        gain.gain.linearRampToValueAtTime(0, at + 0.34);
-        oscillator.connect(gain);
-        gain.connect(audioContext.destination);
-        oscillator.start(at);
-        oscillator.stop(at + 0.36);
+        [
+            ['triangle', 0.55],
+            ['sine', 0.35],
+        ].forEach(function (layer) {
+            const oscillator = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            oscillator.type = layer[0];
+            oscillator.frequency.value = frequency;
+            const at = start + index * 0.42;
+            gain.gain.setValueAtTime(0, at);
+            gain.gain.linearRampToValueAtTime(layer[1], at + 0.02);
+            gain.gain.setValueAtTime(layer[1], at + 0.3);
+            gain.gain.linearRampToValueAtTime(0, at + 0.36);
+            oscillator.connect(gain);
+            gain.connect(master);
+            oscillator.start(at);
+            oscillator.stop(at + 0.38);
+        });
     });
+    buzz([420, 160, 420]);
+}
+
+/* اهتزاز الموبايل مع الرنة عشان الجرس ما يتوهش في دوشة المحل. */
+function buzz(pattern) {
+    if (!navigator.vibrate) return;
+    try {
+        navigator.vibrate(pattern);
+    } catch (error) {
+        /* الاهتزاز مش متاح */
+    }
 }
 
 function startRingtone() {
@@ -261,6 +299,7 @@ function stopRingtone() {
         clearInterval(ringTimer);
         ringTimer = null;
     }
+    buzz(0);
 }
 
 /* مخزن مقاطع الصوت: في الذاكرة + IndexedDB عشان تفضل بعد إعادة التحميل. */
@@ -423,6 +462,27 @@ async function sendVoiceMessage(conversationId, durationMs, blob) {
     if (main) main.scrollTop = main.scrollHeight;
 }
 
+function sendTextMessage(conversationId, rawText) {
+    const body = String(rawText == null ? '' : rawText).trim();
+    if (!body) return;
+    const conversation = conversationById(conversationId);
+    if (!conversation) return;
+    conversation.messages.push({
+        id: newId('m'),
+        kind: 'text',
+        text: body.slice(0, 1000),
+        fromBranchId: state.currentBranchId,
+        at: nowIso(),
+    });
+    conversation.updatedAt = nowIso();
+    saveState();
+    render();
+    const input = document.querySelector('.composer-input');
+    if (input) input.focus();
+    const main = document.querySelector('.main');
+    if (main) main.scrollTop = main.scrollHeight;
+}
+
 /* التشغيل */
 let playback = null;
 
@@ -492,12 +552,15 @@ const ICON_MIC =
 const ICON_PLAY =
     '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
 
+const ICON_SEND =
+    '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>';
+
 function screenWho() {
     return (
         '<div class="who">' +
         '<span class="brand">رسايل الفروع</span>' +
         '<h1>إنت مدير أنهي فرع؟</h1>' +
-        '<p>اختار فرعك، وبعد كده دوس على أي فرع تاني عشان ترن عليه. أول ما يرد، الكلام بينكم بيبقى رسايل صوتية.</p>' +
+        '<p>اختار فرعك، وبعد كده دوس على أي فرع تاني عشان ترن عليه. أول ما يرد، الكلام بينكم بيبقى رسايل صوتية ومكتوبة.</p>' +
         '<div class="branch-list">' +
         BRANCHES.map(function (branch) {
             return (
@@ -649,9 +712,21 @@ function waveformBars(seed, count) {
 
 function bubbleHtml(message, myBranchId) {
     const mine = message.fromBranchId === myBranchId;
+    const side = mine ? 'mine' : 'theirs';
+    const meta = '<span class="bubble-meta">' + clockTime(message.at) + '</span>';
+
+    if (message.kind === 'text') {
+        return (
+            '<div class="bubble txt ' + side + '" data-msg="' + message.id + '">' +
+            '<span class="txt-body">' + esc(message.text) + '</span>' +
+            meta +
+            '</div>'
+        );
+    }
+
     const bars = waveformBars(message.id, 18);
     return (
-        '<div class="bubble ' + (mine ? 'mine' : 'theirs') + '" data-msg="' + message.id + '">' +
+        '<div class="bubble ' + side + '" data-msg="' + message.id + '">' +
         '<button class="play" data-action="play" data-id="' + message.id + '" data-dur="' + message.durationMs + '" aria-label="شغل الرسالة">' +
         ICON_PLAY +
         '</button>' +
@@ -663,7 +738,7 @@ function bubbleHtml(message, myBranchId) {
             .join('') +
         '</span>' +
         '<span class="dur">' + mmss(message.durationMs) + '</span>' +
-        '<span class="bubble-meta">' + clockTime(message.at) + '</span>' +
+        meta +
         '</div>'
     );
 }
@@ -690,15 +765,23 @@ function screenChat(conversation) {
                       return bubbleHtml(message, myBranchId);
                   })
                   .join('')
-            : '<p class="empty">لسه مفيش رسايل. اضغط على الزرار واتكلم.</p>') +
+            : '<p class="empty">لسه مفيش رسايل. اكتب رسالة أو اضغط على الزرار واتكلم.</p>') +
         '</div>' +
         '</main>' +
         '<div class="dock">' +
+        '<form class="composer" data-form="text" data-id="' + conversation.id + '">' +
+        '<input class="composer-input" type="text" name="text" placeholder="اكتب رسالة…" autocomplete="off" enterkeyhint="send" aria-label="اكتب رسالة" />' +
+        '<button class="send-btn" type="submit" aria-label="ابعت الرسالة">' +
+        ICON_SEND +
+        '</button>' +
+        '</form>' +
+        '<div class="voice-row">' +
         '<span class="rec-timer" hidden>0:00</span>' +
         '<button class="mic-btn" data-action="record" data-id="' + conversation.id + '" aria-label="اضغط واتكلم">' +
         ICON_MIC +
         '</button>' +
         '<span class="dock-label">اضغط واتكلم</span>' +
+        '</div>' +
         (micBlocked ? '<p class="mic-note">الميكروفون مش متاح. اسمح للميكروفون من إعدادات المتصفح عشان التسجيل يشتغل.</p>' : '') +
         '</div>'
     );
@@ -878,6 +961,14 @@ document.addEventListener('click', function (event) {
     } else if (action === 'play') {
         togglePlay(id, Number(target.dataset.dur));
     }
+});
+
+document.addEventListener('submit', function (event) {
+    const form = event.target.closest('[data-form="text"]');
+    if (!form) return;
+    event.preventDefault();
+    const input = form.querySelector('.composer-input');
+    sendTextMessage(form.dataset.id, input ? input.value : '');
 });
 
 document.addEventListener('pointerdown', function (event) {
