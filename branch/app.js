@@ -823,8 +823,12 @@ function screenCall(conversation) {
           '<span class="round answer">' + ICON_PHONE + '</span></button>' +
           '<button class="call-action is-bare" data-action="decline" data-id="' + conversation.id + '" aria-label="رفض">' +
           '<span class="round decline">' + ICON_PHONE_DOWN + '</span></button>'
-        : '<button class="call-action" data-action="decline" data-id="' + conversation.id + '">' +
-          '<span class="round decline">' + ICON_PHONE_DOWN + '</span><span class="label">إلغاء</span></button>';
+        : '<button class="call-action is-bare" data-action="decline" data-id="' + conversation.id + '" aria-label="إلغاء">' +
+          '<span class="round decline">' + ICON_PHONE_DOWN + '</span></button>';
+
+    const callerExtra = asCallee
+        ? ''
+        : '<button class="preview-link" data-action="preview-callee" data-id="' + conversation.id + '">شوف شاشة الفرع التاني</button>';
 
     return (
         '<div class="call">' +
@@ -837,6 +841,7 @@ function screenCall(conversation) {
         '</div>' +
         '<p class="call-hint">' + hint + '</p>' +
         '<div class="call-actions">' + actions + '</div>' +
+        callerExtra +
         '</div>'
     );
 }
@@ -985,7 +990,6 @@ function render() {
         if (conversation && conversation.status === 'ringing') {
             app.innerHTML = screenCall(conversation);
             startRingtone();
-            scheduleAutoSwitch(conversation);
             return;
         }
         stopRingtone();
@@ -1015,21 +1019,8 @@ function render() {
     app.innerHTML = screenHome();
 }
 
-/** بعد الرنة بشوية بنوريك الشاشة من ناحية الفرع التاني (نسخة العرض على جهاز واحد). */
-function scheduleAutoSwitch(conversation) {
-    if (autoSwitchTimer) {
-        clearTimeout(autoSwitchTimer);
-        autoSwitchTimer = null;
-    }
-    if (autoSwitchConversationId !== conversation.id) return;
-    if (conversation.ringingFrom !== state.currentBranchId) return;
-    if (callPerspective !== 'caller') return;
-    autoSwitchTimer = setTimeout(function () {
-        autoSwitchTimer = null;
-        callPerspective = 'callee';
-        render();
-    }, 2600);
-}
+/* التحويل التلقائي اتشال: اللي بيرن ميشوفش زراير رد/رفض خالص.
+   لو عايز يشوف شاشة الفرع التاني بيدوس على «شوف شاشة الفرع التاني». */
 
 /* ---------- 6) الأحداث ---------- */
 
@@ -1118,6 +1109,10 @@ document.addEventListener('click', function (event) {
         ring(id);
     } else if (action === 'open') {
         openConversation(id);
+    } else if (action === 'preview-callee') {
+        callPerspective = 'callee';
+        autoSwitchConversationId = null;
+        render();
     } else if (action === 'answer') {
         answerCall(id);
     } else if (action === 'decline') {
