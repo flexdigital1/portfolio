@@ -961,6 +961,50 @@ function parseRoute() {
     return { name: parts[0] || 'home', id: parts[1] };
 }
 
+/* ---------- رابط كل فرع ---------- */
+
+/** بيقرا الفرع من الرابط (?branch=africa أو #/branch/africa). */
+function branchFromUrl() {
+    let id = '';
+    try {
+        id = new URLSearchParams(location.search).get('branch') || '';
+    } catch (error) {
+        id = '';
+    }
+    if (!id) {
+        const m = (location.hash || '').match(/^#\/branch\/([a-zA-Z]+)/);
+        if (m) id = m[1];
+    }
+    id = String(id).toLowerCase();
+    return BRANCHES.some(function (b) { return b.id === id; }) ? id : null;
+}
+
+/** لو الرابط فيه فرع: نثبّته على الجهاز وننضّف الرابط. */
+function applyBranchFromUrl() {
+    const id = branchFromUrl();
+    if (!id) return;
+    const changed = state.currentBranchId !== id;
+    state.currentBranchId = id;
+    saveState();
+    try {
+        history.replaceState(null, '', location.pathname + '#/');
+    } catch (error) {
+        /* مش مشكلة — الرابط هيفضل زي ما هو */
+    }
+    if (changed) {
+        showToast('إنت دلوقتي مدير فرع ' + branchName(id) + ' · تغيّره من زرار «تغيير» اللي فوق');
+    }
+}
+
+function showToast(text) {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(function () { el.classList.add('out'); }, 4200);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 4900);
+}
+
 function go(hash) {
     if (location.hash === hash) render();
     else location.hash = hash;
@@ -1201,6 +1245,7 @@ document.addEventListener('pointercancel', function () {
 window.addEventListener('hashchange', function () {
     stopPlayback();
     closeSheet();
+    applyBranchFromUrl();
     render();
 });
 
@@ -1208,4 +1253,5 @@ window.addEventListener('beforeunload', function () {
     stopRingtone();
 });
 
+applyBranchFromUrl();
 render();
